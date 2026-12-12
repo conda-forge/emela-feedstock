@@ -1,100 +1,155 @@
 schema_version: 1
 
 context:
-  name: emela
   version: "1.0.1"
 
-package:
-  name: ${{ name }}
+recipe:
+  name: emela-split
   version: ${{ version }}
 
 source:
-  url: https://github.com/gstagnit/${{ name }}/archive/v${{ version }}.tar.gz
+  url: https://github.com/gstagnit/emela/archive/v${{ version }}.tar.gz
   sha256: 4495aaf754fb9da22d222f2a58761262beb012a907d6d2ec1d9b637c4f4743d2
   target_directory: source
 
 build:
-  number: 1
+  number: 2
   skip: win
-  script:
-    - cmake ${CMAKE_ARGS} -DCMAKE_INSTALL_PREFIX=$PREFIX -DWITH_LHAPDF=ON -S source -B build
-    - cmake -LH build
-    - cmake --build build --clean-first --parallel="${CPU_COUNT}"
-    - cmake --install build
 
-requirements:
-  build:
-    - ${{ stdlib('c') }}
-    - ${{ compiler('cxx') }}
-    - ${{ compiler('fortran') }}
-    - cmake
-    - make
-  host:
-    - libboost-devel
-    - lhapdf
-  run:
-    - lhapdf
-  run_exports:
-    - ${{ pin_subpackage('emela', upper_bound='x.x') }}
-
-tests:
-  - package_contents:
-      strict: true
-      files:
-        - etc/conda/test-files/emela/0/source/example/*
-      include:
-        - eMELA/version.h
-        - eMELA/bspdf.hh
-        - eMELA/analytics.hh
-        - eMELA/specialfunctions.hh
-        - eMELA/version.h.in
-        - eMELA/constants.hh
-        - eMELA/eMELA.hh
-        - eMELA/grid.hh
-        - eMELA/ilc500.hh
-        - eMELA/numerics.hh
-      lib:
-        - eMELA
-      bin:
-        - eMELA-config
-
-  - files:
-      source:
-        - source/example
+outputs:
+  - package:
+      name: emela
+    build:
+      script:
+        - cmake ${CMAKE_ARGS} -DCMAKE_INSTALL_PREFIX=$PREFIX -DWITH_LHAPDF=ON -S source -B build
+        - cmake -LH build
+        - cmake --build build --clean-first --parallel="${CPU_COUNT}"
+        - cmake --install build
     requirements:
-      run:
+      build:
+        - ${{ stdlib('c') }}
         - ${{ compiler('cxx') }}
+        - ${{ compiler('fortran') }}
         - cmake
         - make
-        - curl
-        - tar
-    script:
-      - eMELA-config --help
-      - eMELA-config --version
-      - eMELA-config --prefix
-      - eMELA-config --incdir
-      - eMELA-config --libdir
-      - eMELA-config --data
-      - eMELA-config --cppflags
-      - eMELA-config --cxxflags
-      - eMELA-config --ldflags
+      host:
+        - libboost-devel
+        - lhapdf
+      run:
+        - lhapdf
+      run_exports:
+        - ${{ pin_subpackage('emela', upper_bound='x.x') }}
+      run_constraints:
+        # eMELA refuses grids written by another version (src/cpp/grid.cc)
+        - emela-grids ==${{ version }}
+    tests:
+      - package_contents:
+          strict: true
+          files:
+            - etc/conda/test-files/emela/0/source/example/*
+          include:
+            - eMELA/version.h
+            - eMELA/bspdf.hh
+            - eMELA/analytics.hh
+            - eMELA/specialfunctions.hh
+            - eMELA/version.h.in
+            - eMELA/constants.hh
+            - eMELA/eMELA.hh
+            - eMELA/grid.hh
+            - eMELA/ilc500.hh
+            - eMELA/numerics.hh
+          lib:
+            - eMELA
+          bin:
+            - eMELA-config
+      - files:
+          source:
+            - source/example
+        requirements:
+          run:
+            - ${{ compiler('cxx') }}
+            - cmake
+            - make
+        script:
+          - eMELA-config --help
+          - eMELA-config --version
+          - eMELA-config --prefix
+          - eMELA-config --incdir
+          - eMELA-config --libdir
+          - eMELA-config --data
+          - eMELA-config --cppflags
+          - eMELA-config --cxxflags
+          - eMELA-config --ldflags
 
-      - cd source/example
-      - $CXX CreateGrid.cc -o CreateGrid $CXXFLAGS $LDFLAGS $(eMELA-config --ldflags)
-      # Skip as extremely slow with 50000 grid points
-      # - ./CreateGrid NLL DELTA MSBAR
-      - test -f ./CreateGrid
-      - $CXX GetPdf.cc -o GetPdf $CXXFLAGS $LDFLAGS $(eMELA-config --ldflags)
-      - ./GetPdf
+          - cd source/example
+          - $CXX CreateGrid.cc -o CreateGrid $CXXFLAGS $LDFLAGS $(eMELA-config --ldflags)
+          # Skip as extremely slow with 50000 grid points
+          # - ./CreateGrid NLL DELTA MSBAR
+          - test -f ./CreateGrid
+          - $CXX GetPdf.cc -o GetPdf $CXXFLAGS $LDFLAGS $(eMELA-config --ldflags)
+          - ./GetPdf
+          # GetPdfGrid needs the grids, so it is run in the tests of emela-grids
+          - $CXX GetPdfGrid.cc -o GetPdfGrid $CXXFLAGS $LDFLAGS $(eMELA-config --ldflags) $(lhapdf-config --ldflags)
+          - test -f ./GetPdfGrid
 
-      # Download the grids from the GitHub releases page
-      # https://github.com/gstagnit/eMELA/releases/tag/v1.0.1
-      - curl -sLO https://github.com/gstagnit/eMELA/releases/download/v${{ version }}/grids.tar.gz
-      - tar -xzf grids.tar.gz
-      - export LHAPDF_DATA_PATH=$(readlink -f ./grids):$(lhapdf-config --datadir):$LHAPDF_DATA_PATH
+  - package:
+      name: emela-grids
+    source:
+      - url: https://github.com/gstagnit/eMELA/releases/download/v${{ version }}/grids.tar.gz
+        sha256: f3b3b0a2007740efec6b5ec35c9a9a7a0d67c25b98d819ac0950667b31761114
+        target_directory: grids
+    build:
+      noarch: generic
+      # The grids are the same on every platform, so build them in one job only
+      skip:
+        - not (linux and x86_64)
+      script:
+        - mkdir -p $PREFIX/share/eMELA
+        - cp -R grids/. $PREFIX/share/eMELA/
+    requirements:
+      run_constraints:
+        # eMELA refuses grids written by another version (src/cpp/grid.cc)
+        - emela ==${{ version }}
+    tests:
+      - package_contents:
+          files:
+            - share/eMELA/pdfsets.index
+            - share/eMELA/NLL_DELTA_MSBAR/NLL_DELTA_MSBAR.info
+            - share/eMELA/NLL_DELTA_MSBAR/NLL_DELTA_MSBAR_0000.dat
+      - files:
+          source:
+            - source/example/GetPdfGrid.cc
+        requirements:
+          run:
+            - ${{ pin_subpackage('emela', exact=True) }}
+            - ${{ compiler('cxx') }}
+        script:
+          - test "$(eMELA-config --data)" = "$PREFIX/share/eMELA"
+          # eMELA refuses grids written by another version (src/cpp/grid.cc),
+          # so every grid has to carry the version of this package
+          - |
+            test -z "$(grep -L '^eMELA_version: ${{ version }}$' $PREFIX/share/eMELA/*/*.info)"
+          # Every set listed in the index has to be there
+          - |
+            for set in $(awk '{print $2}' $PREFIX/share/eMELA/pdfsets.index); do
+              test -f "$PREFIX/share/eMELA/$set/$set.info"
+            done
+          - cd source/example
+          - $CXX GetPdfGrid.cc -o GetPdfGrid $CXXFLAGS $LDFLAGS $(eMELA-config --ldflags) $(lhapdf-config --ldflags)
+          - export LHAPDF_DATA_PATH=$(eMELA-config --data):$(lhapdf-config --datadir)
+          - ./GetPdfGrid
+    about:
+      summary: Pre-computed electron PDF grids for eMELA
+      description: |
+        The electron parton distribution function (PDF) grids in LHAPDF format
+        that are distributed with each eMELA release. They are installed in
+        `$PREFIX/share/eMELA`, the directory that `eMELA-config --data` prints,
+        which is where programs such as MadGraph5_aMC@NLO look for them.
+        To use them through LHAPDF directly add that directory to
+        `LHAPDF_DATA_PATH`.
 
-      - $CXX GetPdfGrid.cc -o GetPdfGrid $CXXFLAGS $LDFLAGS $(eMELA-config --ldflags) $(lhapdf-config --ldflags)
-      - ./GetPdfGrid
+        eMELA only reads grids that were written by the same eMELA version, so
+        this package has the version of the `emela` release it belongs to.
 
 about:
   summary: "emela: an improved QED-version of MELA"
