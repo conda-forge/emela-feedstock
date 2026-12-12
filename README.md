@@ -3,6 +3,10 @@ About emela-feedstock
 
 Feedstock license: [BSD-3-Clause](https://github.com/conda-forge/emela-feedstock/blob/main/LICENSE.txt)
 
+
+About emela
+-----------
+
 Home: https://github.com/gstagnit/eMELA
 
 Package license: MIT
@@ -37,6 +41,27 @@ simulations.
 **Note**: eMELA supersedes [ePDF](https://github.com/gstagnit/ePDF), that
 was limited to the evolution with a single lepton in the $\overline{\rm MS}$
 renormalisation and factorisation schemes.
+
+About emela-grids
+-----------------
+
+Home: https://github.com/gstagnit/eMELA
+
+Package license: MIT
+
+Summary: Pre-computed electron PDF grids for eMELA
+
+Development: https://github.com/gstagnit/eMELA
+
+The electron parton distribution function (PDF) grids in LHAPDF format
+that are distributed with each eMELA release. They are installed in
+`$PREFIX/share/eMELA`, the directory that `eMELA-config --data` prints,
+which is where programs such as MadGraph5_aMC@NLO look for them.
+To use them through LHAPDF directly add that directory to
+`LHAPDF_DATA_PATH`.
+
+eMELA only reads grids that were written by the same eMELA version, so
+this package has the version of the `emela` release it belongs to.
 
 Current build status
 ====================
@@ -83,6 +108,7 @@ Current release info
 | Name | Downloads | Version | Platforms |
 | --- | --- | --- | --- |
 | [![Conda Recipe](https://img.shields.io/badge/recipe-emela-green.svg)](https://anaconda.org/conda-forge/emela) | [![Conda Downloads](https://img.shields.io/conda/dn/conda-forge/emela.svg)](https://anaconda.org/conda-forge/emela) | [![Conda Version](https://img.shields.io/conda/vn/conda-forge/emela.svg)](https://anaconda.org/conda-forge/emela) | [![Conda Platforms](https://img.shields.io/conda/pn/conda-forge/emela.svg)](https://anaconda.org/conda-forge/emela) |
+| [![Conda Recipe](https://img.shields.io/badge/recipe-emela--grids-green.svg)](https://anaconda.org/conda-forge/emela-grids) | [![Conda Downloads](https://img.shields.io/conda/dn/conda-forge/emela-grids.svg)](https://anaconda.org/conda-forge/emela-grids) | [![Conda Version](https://img.shields.io/conda/vn/conda-forge/emela-grids.svg)](https://anaconda.org/conda-forge/emela-grids) | [![Conda Platforms](https://img.shields.io/conda/pn/conda-forge/emela-grids.svg)](https://anaconda.org/conda-forge/emela-grids) |
 
 Installing emela
 ================
@@ -101,7 +127,7 @@ How to use
 <summary>With conda</summary>
 
 ```
-conda install emela
+conda install emela emela-grids
 ```
 
 </details>
@@ -110,7 +136,7 @@ conda install emela
 <summary>With mamba</summary>
 
 ```
-mamba install emela
+mamba install emela emela-grids
 ```
 
 </details>
@@ -120,9 +146,9 @@ mamba install emela
 
 ```
 # for adding to your local project
-pixi add emela
+pixi add emela emela-grids
 # for installing globally
-pixi global install emela
+pixi global install emela emela-grids
 ```
 
 </details>
