@@ -11,9 +11,11 @@ source:
   url: https://github.com/gstagnit/emela/archive/v${{ version }}.tar.gz
   sha256: 4495aaf754fb9da22d222f2a58761262beb012a907d6d2ec1d9b637c4f4743d2
   target_directory: source
+  patches:
+    - fix-heap-buffer-overflow-in-getters.patch
 
 build:
-  number: 2
+  number: 3
   skip: win
 
 outputs:
@@ -91,6 +93,22 @@ outputs:
           # GetPdfGrid needs the grids, so it is run in the tests of emela-grids
           - c++ GetPdfGrid.cc -o GetPdfGrid $(eMELA-config --ldflags) $(lhapdf-config --ldflags)
           - test -f ./GetPdfGrid
+      # Detecting the invalid writes on Linux needs valgrind. conda-forge has no
+      # usable valgrind for macOS, and the tests of the cross-compiled Linux
+      # platforms run under emulation, so only linux-64 uses it.
+      - files:
+          recipe:
+            - test_asymptotic_pdf.cc
+        requirements:
+          run:
+            - cxx-compiler
+            - if: linux and x86_64
+              then: valgrind
+        script:
+          - c++ test_asymptotic_pdf.cc -o test_asymptotic_pdf $(eMELA-config --ldflags)
+          - if: linux and x86_64
+            then: valgrind --error-exitcode=1 ./test_asymptotic_pdf
+            else: ./test_asymptotic_pdf
 
   - package:
       name: emela-grids
