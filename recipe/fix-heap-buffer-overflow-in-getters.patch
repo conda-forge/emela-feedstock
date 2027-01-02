@@ -1,0 +1,52 @@
+Fix a heap buffer overflow in GetC2, GetC4, Getb0 and Getb1
+
+These C++ wrappers allocate 10 doubles and pass the buffer to the Fortran
+subroutines getc2, getc4, getb0 and getb1 (src/initialization/getters.f), which
+declare the argument as (1:11) and assign all 11 elements, as the common block
+arrays in src/commons/nfsum.h and src/commons/beta.h have 11 elements. Every
+call therefore writes 8 bytes past the end of an 80 byte heap block. They are
+called when the electron PDF is evaluated in the asymptotic region (x close to
+1), which aborts programs on macOS ("Heap corruption detected, free list is
+damaged") and is silent on Linux.
+
+Upstream status: not yet reported or fixed in https://github.com/gstagnit/eMELA
+as of v1.0.1. Remove this patch once a release contains the fix.
+
+--- a/src/cpp/cppwrapper.cc
++++ b/src/cpp/cppwrapper.cc
+@@ -431,7 +431,7 @@
+   
+   double GetC2(int region)
+   {
+-    double* C2f = new double[10];
++    double* C2f = new double[11];
+     getc2_(C2f);
+     double res =  C2f[region];
+     delete[] C2f;
+@@ -440,7 +440,7 @@
+ 
+   double GetC4(int region)
+   {
+-    double* C4f = new double[10];
++    double* C4f = new double[11];
+     getc4_(C4f);
+     double res = C4f[region];
+     delete[] C4f;
+@@ -449,7 +449,7 @@
+ 
+   double Getb0(int region)
+   {
+-    double* b0f = new double[10];
++    double* b0f = new double[11];
+     getb0_(b0f);
+     double res = b0f[region];
+     delete[] b0f;
+@@ -458,7 +458,7 @@
+ 
+   double Getb1(int region)
+   {
+-    double* b1f = new double[10];
++    double* b1f = new double[11];
+     getb1_(b1f);
+     double res = b1f[region];
+     delete[] b1f;
